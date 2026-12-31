@@ -1,50 +1,93 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'core/constants.dart';
+import 'providers/app_state.dart';
+import 'screens/auth_screen.dart';
+import 'screens/home_shell.dart';
 import 'theme/app_theme.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class SeniorSyncApp extends StatefulWidget {
+  const SeniorSyncApp({super.key, this.state});
+
+  final AppState? state;
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<SeniorSyncApp> createState() => _SeniorSyncAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
-  int _selectedIndex = 0;
+class _SeniorSyncAppState extends State<SeniorSyncApp> {
+  AppState? _state;
+  bool _loading = true;
+  String? _initError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state != null) {
+      _state = widget.state;
+      _loading = false;
+    } else {
+      _bootstrap();
+    }
+  }
+
+  Future<void> _bootstrap() async {
+    try {
+      final state = await AppState.create();
+      if (!mounted) return;
+      setState(() {
+        _state = state;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _initError = e.toString();
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
-    ];
-
     return MaterialApp(
-      title: 'RainWater Calculator',
+      title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
-          ],
+      themeMode: ThemeMode.system,
+      home: _buildHome(),
+    );
+  }
+
+  Widget _buildHome() {
+    if (_loading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
         ),
-      ),
+      );
+    }
+
+    if (_initError != null || _state == null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('Failed to initialize SeniorSync: $_initError'),
+          ),
+        ),
+      );
+    }
+
+    return ListenableBuilder(
+      listenable: _state!,
+      builder: (context, _) {
+        if (!_state!.isAuthenticated) {
+          return AuthScreen(state: _state!);
+        }
+        return HomeShell(state: _state!);
+      },
     );
   }
 }

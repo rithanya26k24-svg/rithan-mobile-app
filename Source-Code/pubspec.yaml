@@ -1,5 +1,5 @@
-name: rainwater_calculator
-description: "A new Flutter project."
+name: senior_sync
+description: "SeniorSync - Responsive senior community, event, attendance, reminder, and venue management app."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -30,7 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.14.0
+  crypto: ^3.0.6
   shared_preferences: ^2.5.3
 
 dev_dependencies:
