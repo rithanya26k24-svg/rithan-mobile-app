@@ -67,8 +67,8 @@ abstract final class AppRouter {
     return PageRouteBuilder<void>(
       settings: settings,
       transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (_, __, ___) => target,
-      transitionsBuilder: (_, animation, __, child) {
+      pageBuilder: (_, _, _) => target,
+      transitionsBuilder: (_, animation, _, child) {
         final curved = CurvedAnimation(
           parent: animation,
           curve: Curves.easeOutCubic,

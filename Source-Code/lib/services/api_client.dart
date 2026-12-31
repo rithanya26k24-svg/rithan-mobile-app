@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import '../core/env_config.dart';
 
 class ApiException implements Exception {
