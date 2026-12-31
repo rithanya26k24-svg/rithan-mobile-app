@@ -5,7 +5,7 @@
 > **Latest Release:** `v1.0.0` — [Download SeniorSync.apk](apk/SeniorSync.apk)  
 > **Status:** `Completed`
 
----
+---  
 
 ## Description
 
