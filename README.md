@@ -17,14 +17,14 @@
   5. Whether it runs offline/locally or connects to a backend.
   6. The overall design approach (e.g., accessible Material 3 UI). -->
 
-`<Line 1: Introduce the app and the problem it addresses.>`
-`<Line 2: Explain who the primary users are and how they benefit.>`
-`<Line 3: Describe the core end-to-end workflow.>`
-`<Line 4: Highlight key capabilities such as search, filtering, tracking, or alerts.>`
-`<Line 5: Explain data storage/persistence and offline support.>`
-`<Line 6: Mention the UI/UX design focus (accessibility, clarity, light/dark mode).>`
-`<Line 7: Note privacy, validation, or safety safeguards included.>`
-`<Line 8: Summarize the current scope (e.g., local demo vs. live multi-user backend).>`
+SeniorSync is a responsive senior community management app that makes it easier for members and administrators to coordinate everyday community activities.
+It is designed for senior members, community managers, volunteers, administrators, and families who need a clear view of club events and reminders.
+Members can create an account, sign in, browse activities, view accessible venues, follow reminders, and check their attendance from one mobile-friendly interface.
+Administrators can manage members, events, venues, attendance records, reminders, and community announcements.
+The app uses Flutter and Material 3 with responsive layouts, large touch targets, clear hierarchy, and matching light and dark themes.
+Data is stored locally through SharedPreferences, so event, venue, member, attendance, reminder, and session information remains available on the device.
+Registration and login include password validation and salted password hashing; seeded accounts are provided only for local demonstration and testing.
+The current release is a complete local prototype, with an API-ready service structure prepared for a future cloud or REST backend.
 
 ---
 
@@ -32,9 +32,9 @@
 
 <!-- Summarize the concrete results achieved by this application in 3–5 lines or bullets. -->
 
-- **User Impact:** `<How the app simplifies, speeds up, or improves the target task.>`
-- **Functional Deliverable:** `<Fully working Flutter prototype with X screens, local persistence, and release APK.>`
-- **Quality & Reliability:** `<Verified with flutter analyze, unit/widget tests, and device/emulator testing.>`
+- **User Impact:** Gives senior community members a simple way to stay informed about activities, check their schedules, and receive timely reminders.
+- **Functional Deliverable:** A working Flutter prototype with role-based dashboards, authentication, event and venue management, attendance, reminders, announcements, and a release APK.
+- **Quality & Reliability:** Includes unit and widget tests, password and email validation, local persistence, responsive layouts, and Flutter static analysis support.
 
 ---
 
@@ -44,9 +44,9 @@
 |---|---|
 | **Framework & Language** | Flutter, Dart |
 | **UI & Design** | Material 3 (`ThemeData`, light/dark themes, responsive layout) |
-| **State Management** | `<e.g., Provider / Riverpod / ChangeNotifier>` |
-| **Local Storage / DB** | `<e.g., SQLite (sqflite) / SharedPreferences / Hive>` |
-| **Media & Device APIs** | `<e.g., image_picker, path_provider, notifications, location>` |
+| **State Management** | `ChangeNotifier` with `AppState` |
+| **Local Storage / DB** | SharedPreferences-backed local repository |
+| **Media & Device APIs** | Core Flutter APIs; reminder records represent device-level notifications |
 | **Testing & Quality** | `flutter_test`, `flutter analyze` |
 | **Version Control** | Git, GitHub (`commit-progression-changelog-builder` workflow) |
 
@@ -54,12 +54,13 @@
 
 ## Key Features
 
-- **<Feature 1 Name>:** `<1–2 line explanation of what it does and why it matters.>`
-- **<Feature 2 Name>:** `<1–2 line explanation.>`
-- **<Feature 3 Name>:** `<1–2 line explanation.>`
-- **<Feature 4 Name>:** `<1–2 line explanation.>`
-- **<Feature 5 Name>:** `<1–2 line explanation.>`
-- **<Feature 6 Name>:** `<1–2 line explanation.>`
+- **Role-Based Authentication:** Separate member and administrator experiences with registration, login, logout, password reset, and persistent sessions.
+- **Event Discovery:** Browse fitness, health, workshop, cultural, and social events with hosts, schedules, venues, capacities, and descriptions.
+- **Attendance Tracking:** Administrators can mark members present or absent, while members can review their check-in history.
+- **Reminders:** Create prioritized reminders for events or personal activities and mark them completed.
+- **Venue Management:** Review wheelchair access, parking, medical support, contact details, capacity, and venue notes.
+- **Community Announcements:** Publish and view important updates such as volunteer requests and accessibility notices.
+- **Accessible Responsive UI:** Material 3 themes, adaptive grids, clear labels, and an interface for common phone and tablet widths.
 
 ---
 
@@ -147,17 +148,17 @@ Copy the generated APK from `Source-Code/build/app/outputs/flutter-apk/app-relea
 
 | Check | Command | Result |
 |---|---|---|
-| Static Analysis | `flutter analyze` | `<PASS / Notes>` |
-| Unit & Widget Tests | `flutter test` | `<PASS / X tests passed>` |
-| Release Build | `flutter build apk --release` | `<PASS / File size>` |
-| Device / Emulator Test | `flutter run` | `<Device model & notes>` |
+| Static Analysis | `flutter analyze` | Run before release |
+| Unit & Widget Tests | `flutter test` | Security, authentication, data, and welcome-screen tests |
+| Release Build | `flutter build apk --release` | Android release APK |
+| Device / Emulator Test | `flutter run` | Verify Android and responsive layouts on target devices |
 
 ---
 
 ## Limitations & Future Scope
 
-- **Current Limitations:** `<e.g., Local demo data only; no live cloud backend or push notifications yet.>`
-- **Future Enhancements:** `<e.g., Cloud sync, authentication, real-time notifications, analytics.>`
+- **Current Limitations:** The app uses device-local SharedPreferences data and does not synchronize across devices or users.
+- **Future Enhancements:** Add a cloud backend, real-time notifications, image uploads, notification permissions, accessibility preferences, and expanded reporting.
 
 ---
 
