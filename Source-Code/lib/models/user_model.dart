@@ -27,6 +27,8 @@ class AppUser {
 
   AppUser copyWith({
     String? fullName,
+    String? passwordHash,
+    String? salt,
     String? phone,
     String? emergencyContact,
     UserRole? role,
@@ -35,8 +37,8 @@ class AppUser {
       id: id,
       fullName: fullName ?? this.fullName,
       email: email,
-      passwordHash: passwordHash,
-      salt: salt,
+      passwordHash: passwordHash ?? this.passwordHash,
+      salt: salt ?? this.salt,
       role: role ?? this.role,
       phone: phone ?? this.phone,
       emergencyContact: emergencyContact ?? this.emergencyContact,

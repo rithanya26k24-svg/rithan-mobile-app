@@ -9,9 +9,14 @@ import 'reminders_screen.dart';
 import 'venues_screen.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.state});
+  const HomeShell({
+    super.key,
+    required this.state,
+    this.isAdminPortal = false,
+  });
 
   final AppState state;
+  final bool isAdminPortal;
 
   @override
   State<HomeShell> createState() => _HomeShellState();

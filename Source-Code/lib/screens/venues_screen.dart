@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../providers/app_state.dart';
 
@@ -224,6 +225,29 @@ class _VenuesScreenState extends State<VenuesScreen> {
                                   ),
                             ),
                           ],
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.directions_outlined),
+                            label: const Text('Get Directions'),
+                            onPressed: () async {
+                              final query = Uri.encodeComponent(
+                                '${venue.name}, ${venue.address}',
+                              );
+                              final mapsUrl =
+                                  'https://www.google.com/maps/search/?api=1&query=$query';
+                              await Clipboard.setData(
+                                ClipboardData(text: mapsUrl),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Directions link copied for ${venue.name}.',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         ],
                       ),
                     ),

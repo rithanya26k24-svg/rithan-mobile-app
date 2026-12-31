@@ -91,13 +91,13 @@ void main() {
     );
   });
 
-  testWidgets('SeniorSync renders sign-in screen when logged out', (tester) async {
+  testWidgets('SeniorSync renders welcome screen when logged out', (tester) async {
     final state = await AppState.create();
     await tester.pumpWidget(SeniorSyncApp(state: state));
     await tester.pumpAndSettle();
 
     expect(find.text('SeniorSync'), findsOneWidget);
-    expect(find.text('Sign In'), findsWidgets);
-    expect(find.text('Quick Demo Accounts'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
   });
 }

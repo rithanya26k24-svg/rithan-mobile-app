@@ -38,12 +38,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             events.any((e) => e.id == _selectedEventId)
         ? _selectedEventId!
         : events.first.id;
+    final activeEvent = events.firstWhere((e) => e.id == activeEventId);
     final members = widget.state.members;
     final records = widget.state.attendanceForEvent(activeEventId);
     final presentCount =
         records.where((r) => r.status == AttendanceStatus.present).length;
     final absentCount =
         records.where((r) => r.status == AttendanceStatus.absent).length;
+    final excusedCount =
+        records.where((r) => r.status == AttendanceStatus.excused).length;
+    final rate = records.isEmpty
+        ? 0
+        : ((presentCount / records.length) * 100).round();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Attendance')),
@@ -112,16 +118,38 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       child: Column(
                         children: [
                           Text(
-                            '${members.length}',
+                            '$excusedCount',
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
-                          const Text('Members'),
+                          const Text('Maybe/Exc.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        children: [
+                          Text(
+                            '$rate%',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const Text('Rate'),
                         ],
                       ),
                     ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Registered: ${activeEvent.registeredUserIds.length}/${activeEvent.maxCapacity} members',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 14),
             Expanded(
@@ -196,81 +224,118 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _buildMemberView(BuildContext context, String userId) {
+    final now = DateTime.now();
     final records = widget.state.attendanceForUser(userId);
-    final present =
-        records.where((r) => r.status == AttendanceStatus.present).length;
+    final upcomingEvents = widget.state.events
+        .where(
+          (e) =>
+              !e.endTime.isBefore(now) &&
+              (e.isUserRegistered(userId) ||
+                  widget.state.attendanceFor(e.id, userId) != null),
+        )
+        .toList();
+    final previousEvents = widget.state.events
+        .where(
+          (e) =>
+              e.endTime.isBefore(now) &&
+              (e.isUserRegistered(userId) ||
+                  widget.state.attendanceFor(e.id, userId) != null),
+        )
+        .toList();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Attendance')),
-      body: Padding(
+    Widget buildList(List events, String emptyText) {
+      if (events.isEmpty) return Center(child: Text(emptyText));
+      return ListView.builder(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          '${records.length}',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const Text('Total Records'),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          '$present',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const Text('Attended'),
-                      ],
-                    ),
-                  ],
+        itemCount: events.length,
+        itemBuilder: (context, index) {
+          final event = events[index];
+          final rec = widget.state.attendanceFor(event.id, userId);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: ListTile(
+                leading: Icon(
+                  rec?.status == AttendanceStatus.present
+                      ? Icons.check_circle
+                      : Icons.event_note_outlined,
+                  color: rec?.status == AttendanceStatus.present
+                      ? Colors.green
+                      : Theme.of(context).colorScheme.secondary,
+                ),
+                title: Text(event.title),
+                subtitle: Text(DateFormatters.dateTime(event.startTime)),
+                trailing: Chip(
+                  label: Text(
+                    rec?.status.name.toUpperCase() ?? 'REGISTERED',
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: records.isEmpty
-                  ? const Center(
-                      child: Text('No attendance records yet. Join an event!'),
-                    )
-                  : ListView.builder(
-                      itemCount: records.length,
-                      itemBuilder: (context, index) {
-                        final rec = records[index];
-                        final event = widget.state.eventById(rec.eventId);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Card(
-                            child: ListTile(
-                              leading: Icon(
-                                rec.status == AttendanceStatus.present
-                                    ? Icons.check_circle
-                                    : Icons.info_outline,
-                                color: rec.status == AttendanceStatus.present
-                                    ? Colors.green
-                                    : Theme.of(context).colorScheme.secondary,
-                              ),
-                              title: Text(event?.title ?? 'Community Event'),
-                              subtitle: Text(
-                                'Marked ${DateFormatters.dateTime(rec.markedAt)}',
-                              ),
-                              trailing: Chip(
-                                label: Text(rec.status.name.toUpperCase()),
-                              ),
-                            ),
+          );
+        },
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('My Registrations'),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: 'Upcoming (${upcomingEvents.length})'),
+              Tab(text: 'Previous (${previousEvents.length})'),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            '${records.length}',
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
-                        );
-                      },
-                    ),
+                          const Text('Total Records'),
+                        ],
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            '${records.where((r) => r.status == AttendanceStatus.present).length}',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const Text('Going / Present'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  buildList(
+                    upcomingEvents,
+                    'No upcoming event registrations yet.',
+                  ),
+                  buildList(
+                    previousEvents,
+                    'No previous event registrations yet.',
+                  ),
+                ],
+              ),
             ),
           ],
         ),

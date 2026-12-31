@@ -14,6 +14,86 @@ class RemindersScreen extends StatefulWidget {
 }
 
 class _RemindersScreenState extends State<RemindersScreen> {
+  bool _eventAlerts = true;
+  bool _updateAlerts = true;
+  bool _autoReminders = true;
+  int _reminderLeadHours = 1;
+
+  Future<void> _showPreferencesDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Notification Preferences'),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  title: const Text('New Event Alerts'),
+                  subtitle: const Text('Notify when admins publish new events'),
+                  value: _eventAlerts,
+                  onChanged: (v) => setDialogState(() {
+                    _eventAlerts = v;
+                    setState(() => _eventAlerts = v);
+                  }),
+                ),
+                SwitchListTile(
+                  title: const Text('Event Update & Cancel Alerts'),
+                  subtitle: const Text('Notify when registered events change'),
+                  value: _updateAlerts,
+                  onChanged: (v) => setDialogState(() {
+                    _updateAlerts = v;
+                    setState(() => _updateAlerts = v);
+                  }),
+                ),
+                SwitchListTile(
+                  title: const Text('Automatic Event Reminders'),
+                  subtitle: const Text('Remind me before events I am attending'),
+                  value: _autoReminders,
+                  onChanged: (v) => setDialogState(() {
+                    _autoReminders = v;
+                    setState(() => _autoReminders = v);
+                  }),
+                ),
+                if (_autoReminders)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: DropdownButtonFormField<int>(
+                      initialValue: _reminderLeadHours,
+                      decoration: const InputDecoration(
+                        labelText: 'Remind Me Before Event',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 1, child: Text('1 hour before')),
+                        DropdownMenuItem(value: 3, child: Text('3 hours before')),
+                        DropdownMenuItem(value: 24, child: Text('1 day before')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setDialogState(() {
+                            _reminderLeadHours = v;
+                            setState(() => _reminderLeadHours = v);
+                          });
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _showAddReminderDialog() async {
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -145,7 +225,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final reminders = widget.state.myReminders;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reminders')),
+      appBar: AppBar(
+        title: const Text('Reminders'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: 'Notification Preferences',
+            onPressed: _showPreferencesDialog,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddReminderDialog,
         icon: const Icon(Icons.add_alarm),

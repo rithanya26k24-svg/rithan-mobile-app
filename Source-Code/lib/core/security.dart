@@ -31,6 +31,11 @@ abstract final class SecurityUtils {
     return regex.hasMatch(email.trim());
   }
 
+  static bool isValidPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    return digits.length >= 10 && digits.length <= 15;
+  }
+
   static String? validatePassword(String password) {
     if (password.length < 6) {
       return 'Password must be at least 6 characters long.';

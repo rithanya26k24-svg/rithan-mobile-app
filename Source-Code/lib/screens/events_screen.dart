@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/event_model.dart';
 import '../providers/app_state.dart';
 import '../utils/date_formatters.dart';
+import 'calendar_screen.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key, required this.state});
@@ -30,7 +31,7 @@ class _EventsScreenState extends State<EventsScreen> {
     }).toList();
   }
 
-  Future<void> _showCreateEventDialog() async {
+  Future<void> _showCreateEventDialog({CommunityEvent? existing}) async {
     if (widget.state.venues.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please add a venue first.')),
@@ -38,20 +39,30 @@ class _EventsScreenState extends State<EventsScreen> {
       return;
     }
 
-    final titleCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final hostCtrl = TextEditingController(text: widget.state.currentUser?.fullName ?? '');
-    final capacityCtrl = TextEditingController(text: '30');
-    EventCategory category = EventCategory.social;
-    String venueId = widget.state.venues.first.id;
-    DateTime startDate = DateTime.now().add(const Duration(days: 3));
-    TimeOfDay startTime = const TimeOfDay(hour: 10, minute: 0);
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final hostCtrl = TextEditingController(
+      text: existing?.hostName ?? widget.state.currentUser?.fullName ?? '',
+    );
+    final capacityCtrl = TextEditingController(
+      text: '${existing?.maxCapacity ?? 30}',
+    );
+    EventCategory category = existing?.category ?? EventCategory.social;
+    String venueId = existing != null &&
+            widget.state.venues.any((v) => v.id == existing.venueId)
+        ? existing.venueId
+        : widget.state.venues.first.id;
+    DateTime startDate =
+        existing?.startTime ?? DateTime.now().add(const Duration(days: 3));
+    TimeOfDay startTime = existing != null
+        ? TimeOfDay.fromDateTime(existing.startTime)
+        : const TimeOfDay(hour: 10, minute: 0);
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Create Event'),
+          title: Text(existing == null ? 'Create Event' : 'Edit Event'),
           content: SingleChildScrollView(
             child: SizedBox(
               width: 420,
@@ -169,21 +180,37 @@ class _EventsScreenState extends State<EventsScreen> {
                   startTime.hour,
                   startTime.minute,
                 );
-                await widget.state.addEvent(
-                  title: title,
-                  description: descCtrl.text.trim().isEmpty
-                      ? 'Community gathering.'
-                      : descCtrl.text.trim(),
-                  category: category,
-                  venueId: venueId,
-                  hostName: hostCtrl.text.trim(),
-                  startTime: start,
-                  endTime: start.add(const Duration(hours: 2)),
-                  maxCapacity: int.tryParse(capacityCtrl.text) ?? 30,
-                );
+                if (existing == null) {
+                  await widget.state.addEvent(
+                    title: title,
+                    description: descCtrl.text.trim().isEmpty
+                        ? 'Community gathering.'
+                        : descCtrl.text.trim(),
+                    category: category,
+                    venueId: venueId,
+                    hostName: hostCtrl.text.trim(),
+                    startTime: start,
+                    endTime: start.add(const Duration(hours: 2)),
+                    maxCapacity: int.tryParse(capacityCtrl.text) ?? 30,
+                  );
+                } else {
+                  await widget.state.updateEvent(
+                    eventId: existing.id,
+                    title: title,
+                    description: descCtrl.text.trim().isEmpty
+                        ? 'Community gathering.'
+                        : descCtrl.text.trim(),
+                    category: category,
+                    venueId: venueId,
+                    hostName: hostCtrl.text.trim(),
+                    startTime: start,
+                    endTime: start.add(const Duration(hours: 2)),
+                    maxCapacity: int.tryParse(capacityCtrl.text) ?? 30,
+                  );
+                }
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('Create'),
+              child: Text(existing == null ? 'Create' : 'Save Changes'),
             ),
           ],
         ),
@@ -198,7 +225,23 @@ class _EventsScreenState extends State<EventsScreen> {
     final events = _filteredEvents;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Events')),
+      appBar: AppBar(
+        title: const Text('Events'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            tooltip: 'Open Calendar View',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => CalendarScreen(state: widget.state),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       floatingActionButton: widget.state.isAdmin
           ? FloatingActionButton.extended(
               onPressed: _showCreateEventDialog,
@@ -281,13 +324,21 @@ class _EventsScreenState extends State<EventsScreen> {
                                             color: cs.onSurfaceVariant,
                                           ),
                                     ),
-                                    if (widget.state.isAdmin)
+                                    if (widget.state.isAdmin) ...[
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined),
+                                        tooltip: 'Edit event',
+                                        onPressed: () => _showCreateEventDialog(
+                                          existing: event,
+                                        ),
+                                      ),
                                       IconButton(
                                         icon: Icon(Icons.delete_outline, color: cs.error),
                                         tooltip: 'Delete event',
                                         onPressed: () =>
                                             widget.state.deleteEvent(event.id),
                                       ),
+                                    ],
                                   ],
                                 ),
                                 const SizedBox(height: 8),
@@ -328,24 +379,81 @@ class _EventsScreenState extends State<EventsScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 14),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: isJoined
-                                      ? OutlinedButton.icon(
-                                          icon: const Icon(Icons.check_circle_outline),
-                                          label: const Text('Registered — Tap to Cancel'),
-                                          onPressed: () =>
-                                              widget.state.toggleEventRsvp(event.id),
-                                        )
-                                      : FilledButton.icon(
-                                          icon: const Icon(Icons.event_available),
-                                          label: Text(
-                                            event.isFull ? 'Event Full' : 'Join Event',
-                                          ),
-                                          onPressed: event.isFull
-                                              ? null
-                                              : () => widget.state.toggleEventRsvp(event.id),
+                                Builder(
+                                  builder: (context) {
+                                    final record = widget.state.attendanceFor(
+                                      event.id,
+                                      user.id,
+                                    );
+                                    final String? currentChoice = isJoined
+                                        ? 'going'
+                                        : (record?.notes == 'RSVP: Maybe'
+                                            ? 'maybe'
+                                            : (record?.notes == 'RSVP: Not Going'
+                                                ? 'not_going'
+                                                : null));
+
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        SegmentedButton<String>(
+                                          emptySelectionAllowed: true,
+                                          segments: const [
+                                            ButtonSegment(
+                                              value: 'going',
+                                              label: Text('Going'),
+                                              icon: Icon(Icons.check, size: 16),
+                                            ),
+                                            ButtonSegment(
+                                              value: 'maybe',
+                                              label: Text('Maybe'),
+                                              icon: Icon(Icons.help_outline, size: 16),
+                                            ),
+                                            ButtonSegment(
+                                              value: 'not_going',
+                                              label: Text('Not Going'),
+                                              icon: Icon(Icons.close, size: 16),
+                                            ),
+                                          ],
+                                          selected: currentChoice != null
+                                              ? {currentChoice}
+                                              : <String>{},
+                                          onSelectionChanged: (sel) {
+                                            if (sel.isEmpty) {
+                                              widget.state.setEventRsvp(
+                                                event.id,
+                                                'cancel',
+                                              );
+                                            } else {
+                                              final choice = sel.first;
+                                              if (choice == 'going' &&
+                                                  event.isFull &&
+                                                  !isJoined) {
+                                                return;
+                                              }
+                                              widget.state.setEventRsvp(
+                                                event.id,
+                                                choice,
+                                              );
+                                            }
+                                          },
                                         ),
+                                        if (currentChoice != null)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: TextButton(
+                                              onPressed: () =>
+                                                  widget.state.setEventRsvp(
+                                                event.id,
+                                                'cancel',
+                                              ),
+                                              child: const Text('Cancel Response'),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ),

@@ -5,16 +5,21 @@ import '../models/user_model.dart';
 import '../providers/app_state.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.state});
+  const AuthScreen({
+    super.key,
+    required this.state,
+    this.initialIsLogin = true,
+  });
 
   final AppState state;
+  final bool initialIsLogin;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  bool _isLogin = true;
+  late bool _isLogin = widget.initialIsLogin;
   bool _obscurePassword = true;
   bool _submitting = false;
   UserRole _selectedRole = UserRole.member;
@@ -75,6 +80,89 @@ class _AuthScreenState extends State<AuthScreen> {
       _emailCtrl.text = email;
       _passwordCtrl.text = password;
     });
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final resetEmailCtrl = TextEditingController(text: _emailCtrl.text.trim());
+    final newPasswordCtrl = TextEditingController();
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Reset Password'),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Enter your registered email and choose a new password.',
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: resetEmailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email Address',
+                      prefixIcon: Icon(Icons.email_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: newPasswordCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'New Password (min 6 chars)',
+                      prefixIcon: Icon(Icons.lock_reset_outlined),
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      dialogError!,
+                      style: TextStyle(
+                        color: Theme.of(ctx).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final err = await widget.state.resetPassword(
+                  email: resetEmailCtrl.text,
+                  newPassword: newPasswordCtrl.text,
+                );
+                if (!ctx.mounted) return;
+                if (err != null) {
+                  setDialogState(() => dialogError = err);
+                } else {
+                  Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Password reset successfully. You can now sign in.'),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Reset Password'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -184,9 +272,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                 controller: _phoneCtrl,
                                 keyboardType: TextInputType.phone,
                                 decoration: const InputDecoration(
-                                  labelText: 'Phone Number (Optional)',
+                                  labelText: 'Phone Number',
                                   prefixIcon: Icon(Icons.phone_outlined),
                                 ),
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty) {
+                                    return 'Enter your phone number';
+                                  }
+                                  final digits =
+                                      v.replaceAll(RegExp(r'\D'), '');
+                                  if (digits.length < 10 || digits.length > 15) {
+                                    return 'Enter a valid 10–15 digit phone number';
+                                  }
+                                  return null;
+                                },
                               ),
                               const SizedBox(height: 14),
                               TextFormField(
@@ -245,6 +344,16 @@ class _AuthScreenState extends State<AuthScreen> {
                                     )
                                   : Text(_isLogin ? 'Sign In' : 'Create Account'),
                             ),
+                            if (_isLogin) ...[
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _showForgotPasswordDialog,
+                                  child: const Text('Forgot Password?'),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

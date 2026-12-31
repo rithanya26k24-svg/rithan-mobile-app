@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/constants.dart';
 import 'providers/app_state.dart';
-import 'screens/auth_screen.dart';
-import 'screens/home_shell.dart';
+import 'routes/app_routes.dart';
 import 'theme/app_theme.dart';
 
 class SeniorSyncApp extends StatefulWidget {
@@ -50,31 +49,32 @@ class _SeniorSyncAppState extends State<SeniorSyncApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConstants.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      home: _buildHome(),
-    );
-  }
-
-  Widget _buildHome() {
     if (_loading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
+      return MaterialApp(
+        title: AppConstants.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        home: const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
         ),
       );
     }
 
     if (_initError != null || _state == null) {
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Failed to initialize SeniorSync: $_initError'),
+      return MaterialApp(
+        title: AppConstants.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('Failed to initialize SeniorSync: $_initError'),
+            ),
           ),
         ),
       );
@@ -83,10 +83,21 @@ class _SeniorSyncAppState extends State<SeniorSyncApp> {
     return ListenableBuilder(
       listenable: _state!,
       builder: (context, _) {
-        if (!_state!.isAuthenticated) {
-          return AuthScreen(state: _state!);
-        }
-        return HomeShell(state: _state!);
+        final initialRoute = !_state!.isAuthenticated
+            ? AppRoutes.welcome
+            : (_state!.isAdmin ? AppRoutes.adminHome : AppRoutes.memberHome);
+
+        return MaterialApp(
+          key: ValueKey(initialRoute),
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          initialRoute: initialRoute,
+          onGenerateRoute: (settings) =>
+              AppRouter.onGenerateRoute(settings, _state!),
+        );
       },
     );
   }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../providers/app_state.dart';
 import '../utils/date_formatters.dart';
+import '../widgets/responsive_container.dart';
+import 'members_screen.dart';
+import 'profile_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -21,18 +24,41 @@ class DashboardScreen extends StatelessWidget {
     final pendingReminders =
         state.myReminders.where((r) => !r.isCompleted).toList();
     final myAttendance = state.attendanceForUser(user.id);
+    final now = DateTime.now();
+    final upcomingCount =
+        state.events.where((e) => !e.endTime.isBefore(now)).length;
+    final completedCount =
+        state.events.where((e) => e.endTime.isBefore(now)).length;
+    final presentTotal = state.attendance
+        .where((r) => r.status.name == 'present')
+        .length;
+    final attendanceRate = state.attendance.isEmpty
+        ? 0
+        : ((presentTotal / state.attendance.length) * 100).round();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SeniorSync'),
+        title: Text(user.isAdmin ? 'Admin Dashboard' : 'SeniorSync'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Profile & Settings',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => ProfileScreen(state: state),
+              ),
+            ),
+          ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 720;
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ResponsiveContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Card(
                   color: cs.primaryContainer,
@@ -50,12 +76,38 @@ class DashboardScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           user.isAdmin
-                              ? 'Administrator Console • Manage events, attendance, reminders & venues.'
+                              ? 'Administrator Console • Track upcoming events, registrations, notifications & announcements.'
                               : 'Stay connected with upcoming events, venue access info & reminders.',
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                 color: cs.onPrimaryContainer.withValues(alpha: 0.9),
                               ),
                         ),
+                        if (user.isAdmin) ...[
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 10,
+                            children: [
+                              FilledButton.icon(
+                                icon: const Icon(Icons.calendar_month),
+                                label: const Text('Calendar'),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(150, 48),
+                                ),
+                                onPressed: () => onNavigate(1),
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.fact_check_outlined),
+                                label: const Text('Attendance'),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(150, 48),
+                                  backgroundColor: cs.surface,
+                                ),
+                                onPressed: () => onNavigate(2),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -70,32 +122,140 @@ class DashboardScreen extends StatelessWidget {
                   childAspectRatio: isWide ? 1.7 : 1.45,
                   children: [
                     _StatCard(
+                      icon: Icons.groups_outlined,
+                      label: user.isAdmin ? 'Total Members' : 'Events',
+                      value: user.isAdmin
+                          ? '${state.members.length}'
+                          : '${state.events.length}',
+                      onTap: () => onNavigate(user.isAdmin ? 2 : 1),
+                    ),
+                    _StatCard(
                       icon: Icons.event_available,
-                      label: 'Events',
-                      value: '${state.events.length}',
+                      label: 'Upcoming Events',
+                      value: '$upcomingCount',
                       onTap: () => onNavigate(1),
                     ),
                     _StatCard(
-                      icon: Icons.fact_check_outlined,
-                      label: user.isAdmin ? 'Attendance' : 'My Check-ins',
+                      icon: Icons.task_alt_outlined,
+                      label: user.isAdmin ? 'Completed Events' : 'My Check-ins',
                       value: user.isAdmin
-                          ? '${state.attendance.length}'
+                          ? '$completedCount'
                           : '${myAttendance.length}',
-                      onTap: () => onNavigate(2),
+                      onTap: () => onNavigate(user.isAdmin ? 1 : 2),
                     ),
                     _StatCard(
-                      icon: Icons.notifications_active_outlined,
-                      label: 'Pending',
-                      value: '${pendingReminders.length}',
-                      onTap: () => onNavigate(3),
-                    ),
-                    _StatCard(
-                      icon: Icons.location_on_outlined,
-                      label: 'Venues',
-                      value: '${state.venues.length}',
-                      onTap: () => onNavigate(4),
+                      icon: Icons.bar_chart_outlined,
+                      label: user.isAdmin ? 'Attendance Rate' : 'Notifications',
+                      value: user.isAdmin
+                          ? '$attendanceRate%'
+                          : '${pendingReminders.length}',
+                      onTap: () => onNavigate(user.isAdmin ? 2 : 3),
                     ),
                   ],
+                ),
+                if (user.isAdmin) ...[
+                  const SizedBox(height: 18),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Manage Club Activities',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              ActionChip(
+                                avatar: const Icon(Icons.event, size: 18),
+                                label: const Text('Manage Events'),
+                                onPressed: () => onNavigate(1),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.fact_check_outlined, size: 18),
+                                label: const Text('Mark Attendance'),
+                                onPressed: () => onNavigate(2),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.notifications_active_outlined, size: 18),
+                                label: const Text('Reminders'),
+                                onPressed: () => onNavigate(3),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.location_on_outlined, size: 18),
+                                label: const Text('Manage Venues'),
+                                onPressed: () => onNavigate(4),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(Icons.groups_outlined, size: 18),
+                                label: const Text('Manage Members'),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => MembersScreen(state: state),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Club Announcements',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    if (user.isAdmin)
+                      TextButton.icon(
+                        icon: const Icon(Icons.campaign_outlined, size: 18),
+                        label: const Text('Publish'),
+                        onPressed: () => _showPublishAnnouncementDialog(context),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: state.announcements.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text('No announcements yet.'),
+                        )
+                      : Column(
+                          children: [
+                            for (var i = 0;
+                                i < state.announcements.length;
+                                i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                leading: Icon(
+                                  Icons.campaign_outlined,
+                                  color: cs.primary,
+                                ),
+                                title: Text(
+                                  state.announcements[i]['title'] ?? '',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${state.announcements[i]['message'] ?? ''}\n'
+                                  'Posted by ${state.announcements[i]['postedBy'] ?? 'Admin'}',
+                                ),
+                                isThreeLine: true,
+                              ),
+                            ],
+                          ],
+                        ),
                 ),
                 const SizedBox(height: 22),
                 Row(
@@ -199,9 +359,63 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
               ],
+              ),
             ),
           );
         },
+      ),
+    );
+  }
+  Future<void> _showPublishAnnouncementDialog(BuildContext context) async {
+    final titleCtrl = TextEditingController();
+    final msgCtrl = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Publish Announcement'),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Announcement Title',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: msgCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Message for Members',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (titleCtrl.text.trim().isEmpty ||
+                  msgCtrl.text.trim().isEmpty) {
+                return;
+              }
+              await state.publishAnnouncement(
+                title: titleCtrl.text,
+                message: msgCtrl.text,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Publish & Notify'),
+          ),
+        ],
       ),
     );
   }
