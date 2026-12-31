@@ -1,9 +1,9 @@
-# <App Name>
+# SeniorSync
 
-> **Chest No:** `<Chest Number>`  
+> **Chest No:** `SeniorSync`  
 > **Platform:** Android (Flutter)  
-> **Latest Release:** `v1.0.0` — `apk/<AppName>.apk`  
-> **Status:** `<Completed / Prototype / In Progress>`
+> **Latest Release:** `v1.0.0` — [Download SeniorSync.apk](apk/SeniorSync.apk)  
+> **Status:** `Completed`
 
 ---
 
